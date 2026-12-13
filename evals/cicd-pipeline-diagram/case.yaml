@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: cicd-pipeline-diagram
+expected_outcome: |
+  A draw.io diagram of the delivery pipeline: PR checks, image build and push to ECR, deploy to staging, manual approval, deploy to production, with OIDC to AWS shown.

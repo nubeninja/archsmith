@@ -1,53 +1,172 @@
+# Release: push a semver tag (v1.2.3, or v1.2.3-alpha.1 / -beta.1 / -rc.1 for a pre-release).
+# The tag must match the version in plugin.json, package.json, SKILL.md and the skill README and
+# the plugin ref in marketplace.json, CHANGELOG.md must have a section for it (`python3
+# tools/release.py bump X.Y.Z` does all of that), and the tag must point at the head of main
+# (main always equals the latest release; see docs/RELEASING.md). The workflow re-runs the
+# tests, runs the evals when an ANTHROPIC_API_KEY secret is set, publishes the npm package with
+# provenance (pre-releases under the `next` dist-tag), and publishes a GitHub release with a
+# source archive, its SHA-256 checksum and a build provenance attestation. The release notes are
+# the CHANGELOG section followed by GitHub's generated list of merged pull requests.
 name: Release
-# Push a tag like v0.2.0 to publish to npm. Needs the "npm" environment (add required reviewers).
+
 on:
   push:
-    tags: ["v*.*.*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+", "v[0-9]+.[0-9]+.[0-9]+-*"]
+
 permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   verify:
-    name: Verify version and tests
+    name: verify tag, versions and tests
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     permissions:
       contents: read
+    outputs:
+      prerelease: ${{ steps.kind.outputs.prerelease }}
+      evals: ${{ steps.evals.outputs.summary }}
     steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
-          package-manager-cache: false   # release job publishes: never restore a shared cache (zizmor cache-poisoning)
-      - name: Tag matches every manifest version
+          package-manager-cache: false # release workflow: never restore a shared cache (zizmor cache-poisoning)
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Tag matches the versions, the marketplace ref and the CHANGELOG
         env:
           TAG: ${{ github.ref_name }}
-        run: node scripts/check-versions.js "$TAG"
+        run: |
+          python tools/release.py check "$TAG"
+          node scripts/check-versions.js "$TAG"
+      - name: Tag is the head of main
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          if [[ "$(git rev-parse HEAD)" != "$(git rev-parse FETCH_HEAD)" ]]; then
+            echo "::error::${TAG} is not the head of main; merge the release into main, then tag main"
+            exit 1
+          fi
       - run: npm test
+      - run: python -W error -m unittest discover -s test/python
+      - run: shellcheck skills/archsmith/scripts/*.sh
+      - run: python tools/check_evals.py
       - run: npm pack --dry-run
+      - name: Install the Claude Code CLI (version and hashes pinned in the lockfile)
+        run: npm ci --prefix tools/claude-cli --no-audit --no-fund
+      - name: Plugin and marketplace validate
+        run: |
+          tools/claude-cli/node_modules/.bin/claude plugin validate .claude-plugin/marketplace.json --strict
+          tools/claude-cli/node_modules/.bin/claude plugin validate .
+      - name: Evals (skipped without an ANTHROPIC_API_KEY secret)
+        id: evals
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [[ -z "$ANTHROPIC_API_KEY" ]]; then
+            echo "::warning::ANTHROPIC_API_KEY is not set; releasing without an eval run"
+            echo "summary=Evals were not run for this release." >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          set -o pipefail
+          tools/claude-cli/node_modules/.bin/claude plugin eval . --trust-plugin --no-publish \
+            --runs 1 --threshold 0.8 --max-cost-usd 5 --allow-tools Write Edit Bash | tee eval.log
+          delim="EOF_$(openssl rand -hex 8)"
+          {
+            echo "summary<<${delim}"
+            echo "Evals: $(grep -iE 'score|pass' eval.log | tail -n 3 | tr '\n' ' ')"
+            echo "${delim}"
+          } >> "$GITHUB_OUTPUT"
+      - id: kind
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [[ "$TAG" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
 
   publish:
-    name: Publish to npm and GitHub release
+    name: publish to npm and GitHub release
     needs: verify
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: npm
+    timeout-minutes: 15
+    environment: npm # npm trusted publishing is bound to this environment; add required reviewers to gate releases
     permissions:
-      contents: write   # create the GitHub release
-      id-token: write   # npm trusted publishing (OIDC) and provenance
+      contents: write # create the GitHub release
+      id-token: write # npm trusted publishing (OIDC), npm provenance and the attestation signature
+      attestations: write # store the build provenance attestation
     steps:
+      - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "24"
-          package-manager-cache: false   # release job publishes: never restore a shared cache (zizmor cache-poisoning)
+          package-manager-cache: false # release workflow: never restore a shared cache (zizmor cache-poisoning)
           registry-url: https://registry.npmjs.org
-      - name: Publish (OIDC trusted publishing, no stored token)
-        run: npm publish --provenance --access public
-      - name: GitHub release
+      - name: Build the source archive and checksum
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir dist
+          git archive --format=tar.gz --prefix="archsmith-${TAG}/" -o "dist/archsmith-${TAG}.tar.gz" HEAD
+          (cd dist && sha256sum "archsmith-${TAG}.tar.gz" > "archsmith-${TAG}.tar.gz.sha256")
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/archsmith-*.tar.gz
+      - name: Publish to npm (OIDC trusted publishing, no stored token)
+        env:
+          TAG: ${{ github.ref_name }}
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+        run: |
+          version="${TAG#v}"
+          if [[ "$(npm view "archsmith@${version}" version 2>/dev/null)" == "$version" ]]; then
+            echo "::notice::archsmith@${version} is already on npm; skipping the publish"
+            exit 0
+          fi
+          flags=(--provenance --access public)
+          if [[ "$PRERELEASE" == "true" ]]; then flags+=(--tag next); fi
+          npm publish "${flags[@]}"
+      - name: Release notes from CHANGELOG.md
+        env:
+          TAG: ${{ github.ref_name }}
+          EVALS: ${{ needs.verify.outputs.evals }}
+        run: |
+          python3 tools/release.py notes "$TAG" > dist/notes.md
+          cat >> dist/notes.md <<EOF
+
+          ### Install or update
+
+          \`\`\`
+          /plugin marketplace add nubeninja/archsmith
+          /plugin install archsmith@nubeninja
+          \`\`\`
+
+          Already installed: \`/plugin marketplace update nubeninja\`, then \`/reload-plugins\`.
+          As a portable skill for other tools: \`npx archsmith@${TAG#v} install\`.
+
+          ${EVALS}
+
+          Verify the archive: \`gh attestation verify archsmith-${TAG}.tar.gz --repo ${GITHUB_REPOSITORY}\`
+          EOF
+      - name: Create the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-        run: gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "$TAG" --generate-notes --verify-tag
+          PRERELEASE: ${{ needs.verify.outputs.prerelease }}
+        run: |
+          flags=(--verify-tag --title "archsmith ${TAG}" --notes-file dist/notes.md --generate-notes)
+          if [[ "$PRERELEASE" == "true" ]]; then flags+=(--prerelease --latest=false); else flags+=(--latest); fi
+          gh release create "$TAG" "${flags[@]}" dist/archsmith-*.tar.gz dist/archsmith-*.sha256 --repo "$GITHUB_REPOSITORY"

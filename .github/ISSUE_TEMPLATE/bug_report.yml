@@ -1,0 +1,57 @@
+name: Bug report
+description: Something is wrong or broken (a wrong shape, a missing resource, a broken layout or install).
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please strip account IDs, ARNs, hostnames and secrets from anything you paste.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Reading IaC (Terraform, CloudFormation, CDK, Helm, workflows)
+        - Shapes or icons
+        - Layout, overlaps or text size
+        - Slide tabs
+        - Refresh of an existing diagram
+        - Slash command or setup
+        - Agent mode
+        - npm installer (npx archsmith)
+        - Install or update
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: "The RDS instance is drawn outside its subnet group..."
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: The command or prompt you used, and a minimal IaC snippet or stack shape.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: archsmith version
+      description: From `/plugin` (Installed tab), `npx archsmith --version`, or `python3 tools/release.py version` in a clone.
+      placeholder: 0.2.2
+    validations:
+      required: true
+  - type: input
+    id: claude
+    attributes:
+      label: Claude Code version and OS
+      placeholder: "2.1.337, macOS 15"
+  - type: textarea
+    id: output
+    attributes:
+      label: Relevant output
+      description: Error text, `validate.py` output, or the part of the .drawio file that is wrong.
+      render: text

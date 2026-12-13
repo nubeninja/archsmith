@@ -1,3 +1,6 @@
+# Keeps the SHA-pinned actions and the npm lockfiles current.
+# A cooldown waits a few days before proposing a new release, so a compromised
+# release has time to be caught and pulled before it reaches this repo.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -6,7 +9,14 @@ updates:
     cooldown: { default-days: 7 }
     groups:
       actions: { patterns: ["*"] }
+    commit-message: { prefix: ci }
   - package-ecosystem: npm
     directory: /
     schedule: { interval: weekly }
     cooldown: { default-days: 7 }
+    commit-message: { prefix: deps }
+  - package-ecosystem: npm
+    directory: /tools/claude-cli
+    schedule: { interval: weekly }
+    cooldown: { default-days: 7 }
+    commit-message: { prefix: ci }

@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: eks-architecture-from-terraform
+expected_outcome: |
+  A .drawio file in the AWS shape style showing the VPC across three AZs with public and private subnets, the ALB, EKS node groups and the Multi-AZ RDS database, built only from what the Terraform describes.

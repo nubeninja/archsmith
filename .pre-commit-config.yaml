@@ -1,0 +1,86 @@
+# pre-commit hooks: the same checks CI runs (.github/workflows/ci.yml and security.yml),
+# moved to before the commit. Setup and usage: CONTRIBUTING.md, "Pre-commit hooks".
+#
+#   pip install pre-commit            # or: pipx install pre-commit
+#   pre-commit install --install-hooks --hook-type pre-commit --hook-type pre-push
+#
+# Every rev is a commit SHA with its tag in the "frozen" comment. Update them with
+# `pre-commit autoupdate --freeze`.
+
+minimum_pre_commit_version: "3.2.0"
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+
+repos:
+  # File hygiene. The README SVGs and test fixtures are left alone.
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+        exclude: &generated ^(docs/images/|test/fixtures/|skills/archsmith/scripts/aws4_shapes\.txt$)
+      - id: end-of-file-fixer
+        exclude: *generated
+      - id: mixed-line-ending
+        args: [--fix=lf]
+        exclude: *generated
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-symlinks
+      - id: check-executables-have-shebangs
+      - id: check-added-large-files
+        args: [--maxkb=512]
+      - id: detect-private-key
+      - id: forbid-submodules
+
+  # Secret scan of the staged changes. CI scans the full history with gitleaks as well.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Workflow audit and lint: the security workflow's zizmor and actionlint jobs.
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: c7d31dc612dffdd4d3b2f2b88b9660d3ab057ee8 # frozen: v1.33.1
+    hooks:
+      - id: zizmor
+        # --offline keeps the hook fast and token-free; CI runs the online audits too.
+        args: [--offline]
+  - repo: https://github.com/rhysd/actionlint
+    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca # frozen: v1.7.12
+    hooks:
+      - id: actionlint
+
+  # archsmith's own checks. Standard library Python and Node only.
+  - repo: local
+    hooks:
+      - id: archsmith-release-files
+        name: archsmith versions, marketplace pin and CHANGELOG in step
+        language: system
+        entry: python3 tools/release.py check
+        pass_filenames: false
+        files: ^(\.claude-plugin/|package\.json$|skills/archsmith/(SKILL|README)\.md$|CHANGELOG\.md$|tools/release\.py$)
+      - id: archsmith-evals
+        name: archsmith eval suite layout
+        language: system
+        entry: python3 tools/check_evals.py
+        pass_filenames: false
+        files: ^(evals/|tools/check_evals\.py$)
+      # Full tests on push, not on every commit. Run any time with
+      # `pre-commit run --hook-stage pre-push --all-files`.
+      - id: archsmith-node-tests
+        name: archsmith installer tests and version check (npm run check)
+        language: system
+        entry: npm run check
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push, manual]
+      - id: archsmith-python-tests
+        name: archsmith script and release tests
+        language: system
+        entry: python3 -W error -m unittest discover -s test/python
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push, manual]

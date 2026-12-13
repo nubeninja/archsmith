@@ -1,6 +1,6 @@
 {
   "name": "archsmith",
-  "version": "0.2.0",
+  "version": "0.2.2",
   "description": "Claude Code plugin and portable skill that builds draw.io AWS architecture and CI/CD diagrams from your repo's IaC.",
   "license": "Apache-2.0",
   "author": { "name": "Parth Mewada", "url": "https://github.com/nubeninja" },
@@ -15,6 +15,7 @@
     "agents/",
     "commands/",
     "skills/",
+    "CHANGELOG.md",
     "!**/__pycache__/",
     "!**/*.pyc"
   ],
