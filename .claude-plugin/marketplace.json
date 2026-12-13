@@ -1,5 +1,7 @@
 {
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "nubeninja",
+  "description": "The archsmith plugin: draw.io AWS architecture and CI/CD diagrams built from your infrastructure code.",
   "owner": {
     "name": "Parth Mewada",
     "url": "https://github.com/nubeninja"
@@ -7,10 +9,20 @@
   "plugins": [
     {
       "name": "archsmith",
-      "source": "./",
+      "source": {
+        "source": "github",
+        "repo": "nubeninja/archsmith",
+        "ref": "v0.2.2"
+      },
       "description": "Skill that reads your Terraform, Helm values and workflows, then builds draw.io diagrams with official AWS shapes. Overview tabs with layers, plus slide tabs for presenting.",
-      "version": "0.2.0",
-      "license": "Apache-2.0"
+      "license": "Apache-2.0",
+      "category": "devops",
+      "tags": [
+        "drawio",
+        "aws",
+        "architecture-diagram",
+        "terraform"
+      ]
     }
   ]
 }

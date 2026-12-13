@@ -15,3 +15,6 @@ Only the latest published version gets fixes.
 - All third-party GitHub Actions are pinned to commit SHAs and kept current by Dependabot (with a 7-day cooldown).
 - Workflows default to no permissions and grant them per job.
 - Releases publish through npm trusted publishing (OIDC) with provenance. No long-lived npm token is stored in the repo.
+- Every GitHub release carries a source archive, its SHA-256 checksum and a signed build provenance attestation: `gh attestation verify archsmith-vX.Y.Z.tar.gz --repo nubeninja/archsmith`.
+- The plugin marketplace pins each install to a release tag, and tags are protected from being moved or deleted.
+- Every workflow job runs step-security/harden-runner, and OpenSSF Scorecard scores the repo weekly.

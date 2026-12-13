@@ -1,0 +1,22 @@
+name: Feature request
+description: A new diagram type, input format, shape set or command.
+labels: [enhancement, triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What do you want to draw or do?
+      placeholder: "Draw an ECS service mesh from my CDK app..."
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: What does your repository give archsmith to read?
+      description: IaC tool and a minimal example, without account IDs or secrets.
+      render: text
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it matters
+      description: Who would use it, and what you do today instead.

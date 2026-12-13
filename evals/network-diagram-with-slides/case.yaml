@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: network-diagram-with-slides
+expected_outcome: |
+  A network diagram plus slide tabs: an overview tab and presenter-sized tabs that each focus on one part (ingress, private workloads, data), consistent with the overview.

@@ -34,3 +34,7 @@ venv/
 .env
 .env.*
 *.pem
+
+# Pinned Claude Code CLI for CI (tools/claude-cli), and npm pack output
+node_modules/
+*.tgz

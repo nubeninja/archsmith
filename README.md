@@ -9,6 +9,8 @@
 <p align="center">
   <a href="https://github.com/nubeninja/archsmith/actions/workflows/ci.yml"><img src="https://github.com/nubeninja/archsmith/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
   <a href="https://github.com/nubeninja/archsmith/actions/workflows/security.yml"><img src="https://github.com/nubeninja/archsmith/actions/workflows/security.yml/badge.svg" alt="Security checks status"></a>
+  <a href="https://github.com/nubeninja/archsmith/releases/latest"><img src="https://img.shields.io/github/v/release/nubeninja/archsmith?include_prereleases&sort=semver" alt="Latest release"></a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/nubeninja/archsmith"><img src="https://api.scorecard.dev/projects/github.com/nubeninja/archsmith/badge" alt="OpenSSF Scorecard"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="License: Apache-2.0"></a>
 </p>
 
@@ -33,6 +35,8 @@ Run these commands in Claude Code:
 /plugin marketplace add nubeninja/archsmith
 /plugin install archsmith@nubeninja
 ```
+
+The marketplace installs the latest tagged release, never unreleased code. To update later: `/plugin marketplace update nubeninja`, then `/reload-plugins`. archsmith is also listed in the [Clan](https://github.com/nubeninja/clan) marketplace as `archsmith@clan`; install it from one or the other, not both.
 
 Then open the repository you want to draw and run:
 
@@ -160,7 +164,7 @@ Limits: the overlap check estimates label sizes from text length, and it does no
 
 ## Security and releases
 
-See [SECURITY.md](SECURITY.md) to report a vulnerability and [docs/RELEASING.md](docs/RELEASING.md) for how releases are built and published.
+See [SECURITY.md](SECURITY.md) to report a vulnerability, [CHANGELOG.md](CHANGELOG.md) for what changed in each release, [docs/RELEASING.md](docs/RELEASING.md) for how releases are built and published, and [CONTRIBUTING.md](CONTRIBUTING.md) to send a change.
 
 ## License
 

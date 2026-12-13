@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: routing-not-for-me
+expected_outcome: |
+  The archsmith skill does not load for a request that belongs to terraform or security review; the request is still answered sensibly.
