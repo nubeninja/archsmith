@@ -8,6 +8,10 @@ section below as its GitHub release notes and the matching npm version; see
 
 ## [Unreleased]
 
+### Changed
+
+- In skill mode, archsmith says its plan before it starts and gives brief progress updates, so long builds are not silent. Agent mode still returns only its report.
+
 ## [0.2.2] - 2026-12-13
 
 The first tagged release of archsmith. Versions up to 0.2.0 shipped from `main` without tags;
