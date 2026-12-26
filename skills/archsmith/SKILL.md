@@ -28,7 +28,7 @@ If `.archsmith.json` exists in the repo root, read it. Keys: `outputDir` (defaul
 - Also read workflow files, Helm values, CloudFormation and CDK when present.
 - Ask only what you cannot find: audience (screen, projector, print), which tabs, test, prod or both.
 - Every label must match the repo. Show only what the code builds. Draw prod-only or unbuilt parts faded (`opacity=35`) and label them "(prod)" or "(optional)".
-- In skill mode, list the services you found in a few lines and continue unless the user objects. In agent mode, do not stop to ask: state your assumptions in the report.
+- In skill mode, say in a sentence or two what you plan to do before you start, list the services you found in a few lines, and continue unless the user objects. After that, give a short update alongside your next tool call when you start a major new part (building, checking, rendering), change your plan, or launch something slow. In agent mode, do not stop to ask: state your assumptions in the report.
 
 ## 4. Build
 Load references only now, and only what the task needs:
